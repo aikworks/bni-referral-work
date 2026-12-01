@@ -1,4 +1,4 @@
-export const demoAnswers = [
+const answers = [
   "町の花屋の店主です。配達から戻ってから注文メールを見落としていたことに気づき、相談に来ました。",
   "母の日の前は注文メールが増え、配達のあとにまとめて確認しています。",
   "花材の卸の担当者です。朝の仕入れのときに店主とよく話します。",
@@ -30,9 +30,48 @@ const turns = [
   },
 ];
 
-export function demoReply(path, body) {
+const flower = { label: "花屋", answers, speech, patterns, turns };
+const salon = {
+  label: "美容室",
+  answers: [
+    "施術中に予約の電話を取りきれない、ひとりで店を運営する美容室の店長です。",
+    "週末の施術が続く日に、予約の折り返しと店の締め作業が重なっていました。",
+    "普段からその美容室に通う近隣のお店の経営者です。空き時間に店の運営について話すそうです。",
+  ],
+  speech: {
+    opening: "小さな美容室が施術に集中できるように、電話やネットから入る予約を管理しやすくするお手伝いをしています。",
+    introduction: "今週ご紹介いただきたいのは、施術中の電話に出られず、閉店後の折り返しが続く美容室の店長です。",
+    closing: "お心当たりのある方がいれば、ぜひ私におつなぎください。よろしくお願いします。",
+  },
+  patterns: [
+    { title: "施術中の電話に出られない", person: "ひとりで施術する美容室の店長", cue: "施術中は電話に出られず、閉店後に折り返しています" },
+    { title: "電話とネット予約が重なる", person: "ネット予約を始めた美容室の店長", cue: "電話とネットで同じ時間に予約が入ることがあります" },
+    { title: "スタッフに受付を任せる", person: "新人に予約の受付を引き継いだ美容室の店長", cue: "予約変更が担当者に伝わっているか毎回確認しています" },
+    { title: "繁忙期の空き枠を管理する", person: "入学式の前に予約が集中する美容室の店長", cue: "直前の予約変更が増えて、空き枠が分からなくなります" },
+  ],
+  turns: [
+    { message: "その店長が施術と予約の対応を両立しづらいのは、どんな場面ですか？" },
+    { message: "その店長がこうした悩みを話しやすいのは、普段どんな関わりがある人ですか？" },
+    {
+      message: "施術と予約対応が重なる美容室の店長と、その話を日頃聞ける人が見えてきました。",
+      result: {
+        egg: "施術と店の運営を一人で担い、予約の電話への折り返しが閉店後に重なる美容室の店長。",
+        goose: "その美容室に通う近隣のお店の経営者。来店時の会話で予約対応の悩みを聞ける。",
+        gooseStatus: "grounded",
+      },
+    },
+  ],
+};
+
+export function getDemo(name) {
+  if (name === "1") return flower;
+  if (name === "salon") return salon;
+  return null;
+}
+
+export function demoReply(demo, path, body) {
   if (path === "health") return { ready: true };
-  if (body.feature === "baseSpeech") return { speech };
-  if (body.feature === "referralPatterns") return { patterns };
-  return turns[body.messages.length / 2 - 1];
+  if (body.feature === "baseSpeech") return { speech: demo.speech };
+  if (body.feature === "referralPatterns") return { patterns: demo.patterns };
+  return demo.turns[body.messages.length / 2 - 1];
 }
