@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>金の卵と金のガチョウを考える</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="topline"><span class="wordmark">BNI 紹介ワーク</span></div>
+      <h1>金の卵と<br class="mobile-break">金のガチョウを考える</h1>
+      <p class="intro">自分のお客様と、そのお客様につないでくれる人を、一問ずつ見つけましょう。</p>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="紹介ワーク">
+      <button type="button" id="tab-interview" role="tab" aria-selected="true" aria-controls="panel-interview">金の卵・金のガチョウ</button>
+      <button type="button" id="tab-referral" role="tab" aria-selected="false" aria-controls="panel-referral" tabindex="-1">今週の紹介</button>
+      <button type="button" id="tab-speech" role="tab" aria-selected="false" aria-controls="panel-speech" tabindex="-1">30秒プレゼン</button>
+    </nav>
+    <p id="service-status" role="status" class="service-status" hidden></p>
+    <div id="panel-interview" class="workspace" role="tabpanel" aria-labelledby="tab-interview">
+      <aside aria-label="対話の進み具合">
+        <h2>対話の流れ</h2>
+        <ol id="steps"></ol>
+        <dl class="glossary">
+          <dt>金の卵</dt><dd>あなたに仕事を依頼するお客様</dd>
+          <dt>金のガチョウ</dt><dd>そのお客様と日頃から接し、紹介につないでくれる人</dd>
+        </dl>
+      </aside>
+      <section class="chat" aria-labelledby="chat-title">
+        <div class="chat-head"><h2 id="chat-title">対話を始める</h2><button id="restart" class="text-button" type="button" hidden>最初から</button></div>
+        <div id="messages" class="messages" role="log" aria-live="polite" aria-label="対話"></div>
+        <form id="composer">
+          <label for="answer">あなたの回答</label>
+          <div class="actions"><textarea id="answer" maxlength="600" rows="2" required aria-describedby="hint privacy"></textarea><button id="send" type="submit">送信</button></div>
+          <p id="hint" class="hint"></p>
+          <p id="privacy" class="hint">お客様の名前や連絡先は書かず、職種と状況だけで答えられます。</p>
+        </form>
+        <section id="result" class="result" aria-labelledby="result-title" hidden>
+          <h2 id="result-title">あなたの紹介メモ</h2>
+          <dl class="result-cards">
+            <div><dt>金の卵</dt><dd id="egg"></dd></div>
+            <div><dt id="goose-label">金のガチョウ</dt><dd id="goose"></dd></div>
+          </dl>
+          <button id="copy" type="button">メモをコピー</button>
+          <textarea id="copy-fallback" aria-label="コピー用の紹介メモ" readonly hidden></textarea>
+        </section>
+        <p id="status" role="status"></p>
+      </section>
+    </div>
+    <section id="panel-referral" class="chat work-panel" role="tabpanel" aria-labelledby="tab-referral" hidden>
+      <div class="chat-head"><h2>今週ご紹介いただきたいのは</h2></div>
+      <form id="referral-form">
+        <label for="referral-input">今週、紹介してほしい相手や場面</label>
+        <textarea id="referral-input" rows="4" maxlength="600" required placeholder="例：来春に開業予定で、予約管理をどうするか悩んでいる美容室の店長"></textarea>
+        <label class="note-toggle"><input type="checkbox" checked disabled>対話で作った紹介メモも使う</label>
+        <button type="submit">紹介のきっかけを考える</button>
+        <p class="work-status" role="status"></p>
+      </form>
+      <div class="work-output" hidden>
+        <label for="referral-output">紹介対象ときっかけ</label>
+        <textarea id="referral-output" rows="9" readonly></textarea>
+        <div class="actions output-actions"><button type="button" data-copy>候補をコピー</button><button type="button" id="use-referral" class="text-button">この候補を見ながら原稿を考える</button></div>
+      </div>
+    </section>
+    <section id="panel-speech" class="chat work-panel" role="tabpanel" aria-labelledby="tab-speech" hidden>
+      <div class="chat-head"><h2>30秒プレゼンの原稿</h2></div>
+      <form id="speech-form">
+        <label for="speech-input">お仕事と、今回伝えたい紹介対象</label>
+        <textarea id="speech-input" rows="4" maxlength="600" required placeholder="例：小さな美容室の予約管理を支援しています。今週は、電話の取りこぼしが増えたと言っていた店長を紹介してほしいです。"></textarea>
+        <p id="referral-reference" class="hint" hidden></p>
+        <label class="note-toggle"><input type="checkbox" checked disabled>対話で作った紹介メモも使う</label>
+        <button type="submit">30秒原稿を考える</button>
+        <p class="work-status" role="status"></p>
+      </form>
+      <div class="work-output" hidden>
+        <label for="speech-output">読み上げ原稿</label>
+        <textarea id="speech-output" rows="6" readonly></textarea>
+        <p class="hint">話す速さに合わせて、声に出して時間を調整してください。</p>
+        <button type="button" data-copy>原稿をコピー</button>
+      </div>
+    </section>
+    <footer>© 2026 ノムラ</footer>
+  </main>
+</body>
+</html>
