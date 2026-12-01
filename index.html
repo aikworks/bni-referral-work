@@ -13,12 +13,12 @@
     <header class="hero">
       <div class="topline"><span class="wordmark">BNI 紹介ワーク</span></div>
       <h1>金の卵と<br class="mobile-break">金のガチョウを考える</h1>
-      <p class="intro">自分のお客様と、そのお客様につないでくれる人を、一問ずつ見つけましょう。</p>
+      <p class="intro">対話で紹介メモを作り、30秒プレゼンと週替わりの紹介につなげましょう。</p>
     </header>
     <nav class="tabs" role="tablist" aria-label="紹介ワーク">
       <button type="button" id="tab-interview" role="tab" aria-selected="true" aria-controls="panel-interview">金の卵・金のガチョウ</button>
-      <button type="button" id="tab-referral" role="tab" aria-selected="false" aria-controls="panel-referral" tabindex="-1">今週の紹介</button>
       <button type="button" id="tab-speech" role="tab" aria-selected="false" aria-controls="panel-speech" tabindex="-1">30秒プレゼン</button>
+      <button type="button" id="tab-referral" role="tab" aria-selected="false" aria-controls="panel-referral" tabindex="-1">今週の紹介</button>
     </nav>
     <p id="service-status" role="status" class="service-status" hidden></p>
     <div id="panel-interview" class="workspace" role="tabpanel" aria-labelledby="tab-interview">
@@ -45,42 +45,65 @@
             <div><dt>金の卵</dt><dd id="egg"></dd></div>
             <div><dt id="goose-label">金のガチョウ</dt><dd id="goose"></dd></div>
           </dl>
-          <button id="copy" type="button">メモをコピー</button>
+          <div class="actions output-actions"><button id="copy" class="text-button" type="button">メモをコピー</button><button id="to-speech" type="button">30秒プレゼンへ</button></div>
           <textarea id="copy-fallback" aria-label="コピー用の紹介メモ" readonly hidden></textarea>
         </section>
         <p id="status" role="status"></p>
       </section>
     </div>
-    <section id="panel-referral" class="chat work-panel" role="tabpanel" aria-labelledby="tab-referral" hidden>
-      <div class="chat-head"><h2>今週ご紹介いただきたいのは</h2></div>
-      <form id="referral-form">
-        <label for="referral-input">今週、紹介してほしい相手や場面</label>
-        <textarea id="referral-input" rows="4" maxlength="600" required placeholder="例：来春に開業予定で、予約管理をどうするか悩んでいる美容室の店長"></textarea>
-        <label class="note-toggle"><input type="checkbox" checked disabled>対話で作った紹介メモも使う</label>
-        <button type="submit">紹介のきっかけを考える</button>
-        <p class="work-status" role="status"></p>
-      </form>
-      <div class="work-output" hidden>
-        <label for="referral-output">紹介対象ときっかけ</label>
-        <textarea id="referral-output" rows="9" readonly></textarea>
-        <div class="actions output-actions"><button type="button" data-copy>候補をコピー</button><button type="button" id="use-referral" class="text-button">この候補を見ながら原稿を考える</button></div>
-      </div>
-    </section>
     <section id="panel-speech" class="chat work-panel" role="tabpanel" aria-labelledby="tab-speech" hidden>
-      <div class="chat-head"><h2>30秒プレゼンの原稿</h2></div>
+      <div class="chat-head"><h2>30秒プレゼンの基本原稿</h2></div>
       <form id="speech-form">
-        <label for="speech-input">お仕事と、今回伝えたい紹介対象</label>
-        <textarea id="speech-input" rows="4" maxlength="600" required placeholder="例：小さな美容室の予約管理を支援しています。今週は、電話の取りこぼしが増えたと言っていた店長を紹介してほしいです。"></textarea>
-        <p id="referral-reference" class="hint" hidden></p>
-        <label class="note-toggle"><input type="checkbox" checked disabled>対話で作った紹介メモも使う</label>
+        <label for="speech-input">あなたのお仕事と、お客様にできること</label>
+        <textarea id="speech-input" rows="3" maxlength="600" placeholder="例：小さな美容室に、予約の電話が集中しても対応できる仕組みを導入しています。"></textarea>
+        <p id="speech-note" class="hint" hidden></p>
         <button type="submit">30秒原稿を考える</button>
         <p class="work-status" role="status"></p>
       </form>
-      <div class="work-output" hidden>
-        <label for="speech-output">読み上げ原稿</label>
-        <textarea id="speech-output" rows="6" readonly></textarea>
-        <p class="hint">話す速さに合わせて、声に出して時間を調整してください。</p>
-        <button type="button" data-copy>原稿をコピー</button>
+      <div class="work-output speech-base">
+        <h3>基本原稿を整える</h3>
+        <p class="hint">下書きを直せます。すでに原稿があれば、ここに直接入力できます。</p>
+        <label for="speech-opening">冒頭・お仕事の説明</label>
+        <textarea id="speech-opening" rows="3" maxlength="500"></textarea>
+        <label for="speech-intro">週ごとに替える紹介の一文</label>
+        <input id="speech-intro" type="text" maxlength="200">
+        <label for="speech-closing">紹介のお願い・締め</label>
+        <textarea id="speech-closing" rows="3" maxlength="500"></textarea>
+        <p class="hint">声に出して読み、ご自身の話す速さに合わせてください。</p>
+        <div class="actions output-actions"><button id="copy-base" class="text-button" type="button" disabled>基本原稿をコピー</button><button id="to-referral" type="button" disabled>今週の紹介へ</button></div>
+        <textarea id="speech-copy-fallback" aria-label="コピー用の基本原稿" rows="6" readonly hidden></textarea>
+        <p id="speech-actions-status" class="work-status" role="status"></p>
+      </div>
+    </section>
+    <section id="panel-referral" class="chat work-panel" role="tabpanel" aria-labelledby="tab-referral" hidden>
+      <div class="chat-head"><h2>今週ご紹介いただきたいのは</h2></div>
+      <div id="referral-required" class="work-output">
+        <p>先に30秒プレゼンの基本原稿を作りましょう。</p>
+        <button id="back-to-speech" type="button">30秒プレゼンへ</button>
+      </div>
+      <div id="referral-work" hidden>
+        <form id="referral-form">
+          <p>この先の定例会で使えるように、お客様が相談を考え始める場面をいくつか用意します。</p>
+          <label for="referral-input">ほかに思い当たる場面（任意）</label>
+          <textarea id="referral-input" rows="2" maxlength="600" placeholder="例：繁忙期に予約が重なる、新しいスタッフに電話対応を任せる"></textarea>
+          <button type="submit">紹介パターンを考える</button>
+          <p class="work-status" role="status"></p>
+        </form>
+        <div class="work-output" id="pattern-output" hidden>
+          <h3>紹介パターン集</h3>
+          <p class="hint">定例会で使いたいパターンを一つ選びます。発言は、メンバーが聞くかもしれない言葉の例です。</p>
+          <fieldset id="pattern-list" aria-label="紹介パターン"></fieldset>
+          <label for="referral-line">今週の紹介の一文</label>
+          <input id="referral-line" type="text" maxlength="200">
+          <label for="referral-output">今週の読み上げ原稿</label>
+          <textarea id="referral-output" rows="8" readonly></textarea>
+          <button id="copy-weekly" type="button">今週の原稿をコピー</button>
+        </div>
+      </div>
+      <div class="work-output save-work">
+        <div class="actions output-actions"><button id="save-work" type="button" class="text-button" disabled>基本原稿とパターンをこの端末に保存</button><button id="load-work" type="button" class="text-button" hidden>保存した原稿とパターンを開く</button></div>
+        <p class="hint">保存した内容は、このブラウザで開けます。</p>
+        <p id="referral-actions-status" class="work-status" role="status"></p>
       </div>
     </section>
     <footer><span>生成に使うため、入力内容は外部のAIサービスへ送信されます。</span><span>© 2026 ノムラ</span></footer>

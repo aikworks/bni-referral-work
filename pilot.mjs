@@ -11,3 +11,18 @@ export function formatResult({ egg, goose, gooseStatus }) {
   const gooseLabel = gooseStatus === "hypothesis" ? "金のガチョウ（仮説）" : "金のガチョウ";
   return `金の卵\n${egg}\n\n${gooseLabel}\n${goose}`;
 }
+
+export function formatSpeech({ opening, introduction, closing }, weeklyLine = introduction) {
+  return [opening, weeklyLine, closing].join("\n");
+}
+
+export function formatWeeklyLine({ person, cue }) {
+  return `今週ご紹介いただきたいのは、「${cue.replace(/[。！!？?]$/u, "")}」と話す${person}です。`;
+}
+
+export function isPattern(pattern) {
+  return [["title", 32], ["person", 55], ["cue", 65]].every(([key, max]) => {
+    const value = pattern?.[key];
+    return typeof value === "string" && Boolean(value.trim()) && value.length <= max && !/[\r\n]/u.test(value);
+  });
+}
