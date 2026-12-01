@@ -21,7 +21,6 @@
       <button type="button" id="tab-referral" role="tab" aria-selected="false" aria-controls="panel-referral" tabindex="-1">今週の紹介</button>
     </nav>
     <p id="service-status" role="status" class="service-status" hidden></p>
-    <p id="demo-offer" class="service-status" hidden>見本で試す　<a href="?demo=salon">美容室</a> ・ <a href="?demo=1">花屋</a></p>
     <div id="panel-interview" class="workspace" role="tabpanel" aria-labelledby="tab-interview">
       <aside aria-label="対話の進み具合">
         <h2>対話の流れ</h2>
@@ -38,7 +37,6 @@
           <label id="answer-label" for="answer">あなたの回答</label>
           <div class="actions"><textarea id="answer" maxlength="600" rows="2" required aria-describedby="hint privacy"></textarea><button id="send" type="submit">送信</button></div>
           <p id="hint" class="hint"></p>
-          <button id="demo-fill" class="text-button" type="button" hidden>回答例を入れる</button>
           <p id="privacy" class="hint">お客様の名前や連絡先は書かず、職種と状況だけで答えられます。</p>
         </form>
         <section id="result" class="result" aria-labelledby="result-title" hidden>
@@ -56,10 +54,8 @@
     <section id="panel-speech" class="chat work-panel" role="tabpanel" aria-labelledby="tab-speech" hidden>
       <div class="chat-head"><h2>30秒プレゼンの基本原稿</h2></div>
       <form id="speech-form">
-        <div id="speech-custom">
-          <label for="speech-input">あなたのお仕事と、お客様にできること</label>
-          <textarea id="speech-input" rows="3" maxlength="600" placeholder="例：小さな美容室に、予約の電話が集中しても対応できる仕組みを導入しています。"></textarea>
-        </div>
+        <label for="speech-input">あなたのお仕事と、お客様にできること</label>
+        <textarea id="speech-input" rows="3" maxlength="600"></textarea>
         <p id="speech-note" class="hint" hidden></p>
         <button type="submit">30秒原稿を考える</button>
         <p class="work-status" role="status"></p>
@@ -92,11 +88,8 @@
         </div>
         <form id="referral-form">
           <p>この先の定例会で使えるように、お客様が相談を考え始める場面をいくつか用意します。</p>
-          <div id="referral-custom">
-            <label for="referral-input">ほかに思い当たる場面（任意）</label>
-            <textarea id="referral-input" rows="2" maxlength="600" placeholder="例：繁忙期に予約が重なる、新しいスタッフに電話対応を任せる"></textarea>
-          </div>
-          <p id="demo-base-changed" class="hint" hidden>見本の候補を出すには、「30秒プレゼン」で見本の基本原稿を作り直してください。</p>
+          <label for="referral-input">ほかに思い当たる場面（任意）</label>
+          <textarea id="referral-input" rows="2" maxlength="600"></textarea>
           <button type="submit">紹介パターンを考える</button>
           <p class="work-status" role="status"></p>
         </form>

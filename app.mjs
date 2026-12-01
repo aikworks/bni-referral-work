@@ -1,6 +1,5 @@
 import { firstQuestion, formatResult, formatSpeech, formatWeeklyLine, hints, isPattern, stages } from "./pilot.mjs";
 import { apiOrigin } from "./config.mjs";
-import { getDemo, demoReply } from "./demo.mjs";
 
 const byId = (id) => document.getElementById(id);
 const messages = byId("messages");
@@ -15,8 +14,6 @@ const fallback = byId("copy-fallback");
 const serviceStatus = byId("service-status");
 const tabButtons = [...document.querySelectorAll('[role="tab"]')];
 const isLocal = ["127.0.0.1", "localhost"].includes(location.hostname);
-const demoName = new URLSearchParams(location.search).get("demo");
-const demo = getDemo(demoName);
 const invite = new URLSearchParams(location.hash.slice(1)).get("access");
 let conversation = [];
 let result = null;
@@ -24,7 +21,6 @@ let available = false;
 let busy = false;
 
 async function requestApi(path, body) {
-  if (demo) return { ok: true, json: async () => demoReply(demo, path, body) };
   const headers = body ? { "Content-Type": "application/json", "X-BNI-Pilot": "1" } : {};
   if (invite && apiOrigin) headers.Authorization = `Bearer ${invite}`;
   return fetch(`${isLocal ? "" : apiOrigin}/api/${path}`, {
@@ -73,15 +69,11 @@ function render() {
   }));
   byId("chat-title").textContent = phase === 0 ? "対話を始める" : "紹介につながる相手を考える";
   byId("hint").textContent = hints[phase] ?? "";
-  byId("demo-fill").hidden = !demo || Boolean(result);
-  byId("demo-fill").disabled = busy;
   composer.hidden = Boolean(result);
   resultPanel.hidden = !result;
   restart.hidden = phase === 0;
   restart.disabled = busy;
-  answer.readOnly = Boolean(demo);
-  answer.disabled = busy || !available;
-  send.disabled = answer.disabled || (Boolean(demo) && !answer.value);
+  answer.disabled = send.disabled = busy || !available;
   updateWork();
 }
 
@@ -101,10 +93,6 @@ composer.addEventListener("submit", async (event) => {
   event.preventDefault();
   const content = answer.value.trim();
   if (!content || busy || !available) return;
-  if (demo && content !== demo.answers[(conversation.length - 1) / 2]) {
-    status.textContent = "体験デモでは「回答例を入れる」を押してから送信してください。";
-    return;
-  }
   const user = { role: "user", content };
   busy = true;
   render();
@@ -140,8 +128,7 @@ const speechFields = {
   introduction: byId("speech-intro"),
   closing: byId("speech-closing"),
 };
-const workStorageKey = demoName === "salon" ? "bni-referral-demo-salon-v1" :
-  demo ? "bni-referral-demo-v1" : "bni-referral-work-v2";
+const workStorageKey = "bni-referral-work-v2";
 const speechInput = byId("speech-input");
 const weeklyLine = byId("referral-line");
 const weeklyOutput = byId("referral-output");
@@ -167,10 +154,6 @@ function hasSpeech(speech = readSpeech()) {
   }) && !/[\r\n]/u.test(speech.introduction);
 }
 
-function canGeneratePatterns(base) {
-  return !demo || base === formatSpeech(demo.speech);
-}
-
 function updateWeekly() {
   weeklyOutput.value = selected >= 0 && hasSpeech() && weeklyLine.value.trim() && !/[\r\n]/u.test(weeklyLine.value)
     ? formatSpeech(readSpeech(), weeklyLine.value)
@@ -190,10 +173,8 @@ function updateWork() {
   const patternsPending = referralForm.dataset.pending === "true";
   byId("speech-note").hidden = !result;
   byId("speech-note").textContent = result ? "対話で作った「金の卵」と「金のガチョウ」のメモを使います。" : "";
-  speechForm.querySelector('button[type="submit"]').disabled = !available || speechPending || !(result || (!demo && speechInput.value.trim()));
-  const acceptsBase = canGeneratePatterns(formatSpeech(readSpeech()));
-  referralForm.querySelector('button[type="submit"]').disabled = !available || patternsPending || !acceptsBase || (!stale && patterns.length >= 24);
-  byId("demo-base-changed").hidden = acceptsBase || !hasBase;
+  speechForm.querySelector('button[type="submit"]').disabled = !available || speechPending || !(result || speechInput.value.trim());
+  referralForm.querySelector('button[type="submit"]').disabled = !available || patternsPending || (!stale && patterns.length >= 24);
   byId("referral-required").hidden = hasBase;
   byId("referral-work").hidden = !hasBase;
   byId("to-referral").disabled = !hasBase;
@@ -253,7 +234,7 @@ async function generate(form, payload, receive) {
 
 speechForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!result && (demo || !speechInput.value.trim())) return;
+  if (!result && !speechInput.value.trim()) return;
   const priorSpeech = JSON.stringify(readSpeech());
   if (Object.values(readSpeech()).some(Boolean) && !confirm("現在の基本原稿を新しく作り直しますか？")) return;
   generate(speechForm, {
@@ -272,7 +253,6 @@ referralForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!hasSpeech() || !available || referralForm.dataset.pending === "true") return;
   const base = formatSpeech(readSpeech());
-  if (!canGeneratePatterns(base)) return;
   const matchesBase = patternsFor === base;
   if (matchesBase && patterns.length >= 24) return;
   if (!matchesBase && patterns.length && !confirm("前の紹介パターンを、新しい基本原稿のパターンに置き換えますか？")) return;
@@ -317,12 +297,6 @@ for (const field of [...Object.values(speechFields), speechInput]) field.addEven
 weeklyLine.addEventListener("input", () => {
   if (selected >= 0) patterns[selected].draft = weeklyLine.value;
   updateWeekly();
-});
-byId("demo-fill").addEventListener("click", () => {
-  if (!demo) return;
-  answer.value = demo.answers[(conversation.length - 1) / 2];
-  send.disabled = !available;
-  answer.focus();
 });
 byId("to-speech").addEventListener("click", () => selectTab(byId("tab-speech"), true));
 byId("back-to-speech").addEventListener("click", () => selectTab(byId("tab-speech"), true));
@@ -396,7 +370,7 @@ byId("copy").addEventListener("click", async () => {
 reset();
 let healthStatus;
 try {
-  if (demo || isLocal || (apiOrigin && invite)) {
+  if (isLocal || (apiOrigin && invite)) {
     const response = await requestApi("health");
     healthStatus = response.status;
     available = response.ok;
@@ -405,26 +379,14 @@ try {
   available = false;
 }
 render();
-if (demo) {
+if (!available) {
   serviceStatus.hidden = false;
-  serviceStatus.textContent = `${demo.label}の見本で進む体験デモです。各質問で「回答例を入れる」を押し、送信してください。`;
-  byId("demo-offer").hidden = false;
-  byId("answer-label").textContent = "見本の回答";
-  answer.setAttribute("aria-describedby", "service-status");
-  byId("hint").hidden = true;
-  byId("privacy").hidden = true;
-  byId("speech-custom").hidden = true;
-  byId("referral-custom").hidden = true;
-  byId("data-notice").textContent = "体験デモの入力は外部に送信されません。";
-} else if (!available) {
-  serviceStatus.hidden = false;
-  byId("demo-offer").hidden = false;
   if (apiOrigin && !isLocal && !invite) {
     serviceStatus.textContent = "ご自身の内容で使うには、野村さんから案内された参加用リンクを開いてください。";
   } else if (healthStatus === 401 || healthStatus === 403) {
     serviceStatus.textContent = "参加用リンクを確認できません。野村さんに最新のリンクをご確認ください。";
   } else if (healthStatus === 503) {
-    serviceStatus.textContent = "生成機能は準備中です。体験デモは今すぐ使えます。";
+    serviceStatus.textContent = "生成機能は準備中です。";
   } else {
     serviceStatus.textContent = "生成機能に接続できません。通信状況を確認してページを開き直してください。";
   }
