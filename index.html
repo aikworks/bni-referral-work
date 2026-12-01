@@ -21,6 +21,7 @@
       <button type="button" id="tab-referral" role="tab" aria-selected="false" aria-controls="panel-referral" tabindex="-1">今週の紹介</button>
     </nav>
     <p id="service-status" role="status" class="service-status" hidden></p>
+    <p id="demo-offer" class="service-status" hidden><a href="?demo=1">サンプルで試す</a></p>
     <div id="panel-interview" class="workspace" role="tabpanel" aria-labelledby="tab-interview">
       <aside aria-label="対話の進み具合">
         <h2>対話の流れ</h2>
@@ -37,6 +38,7 @@
           <label for="answer">あなたの回答</label>
           <div class="actions"><textarea id="answer" maxlength="600" rows="2" required aria-describedby="hint privacy"></textarea><button id="send" type="submit">送信</button></div>
           <p id="hint" class="hint"></p>
+          <button id="demo-fill" class="text-button" type="button" hidden>回答例を入れる</button>
           <p id="privacy" class="hint">お客様の名前や連絡先は書かず、職種と状況だけで答えられます。</p>
         </form>
         <section id="result" class="result" aria-labelledby="result-title" hidden>
@@ -82,6 +84,10 @@
         <button id="back-to-speech" type="button">30秒プレゼンへ</button>
       </div>
       <div id="referral-work" hidden>
+        <div id="stale-work" class="work-output" hidden>
+          <p>基本原稿が変わりました。今の原稿でパターンを作るか、前の候補が使えるか確認してください。</p>
+          <button id="review-patterns" type="button" class="text-button">前の候補を表示して選び直す</button>
+        </div>
         <form id="referral-form">
           <p>この先の定例会で使えるように、お客様が相談を考え始める場面をいくつか用意します。</p>
           <label for="referral-input">ほかに思い当たる場面（任意）</label>
@@ -101,12 +107,12 @@
         </div>
       </div>
       <div class="work-output save-work">
-        <div class="actions output-actions"><button id="save-work" type="button" class="text-button" disabled>基本原稿とパターンをこの端末に保存</button><button id="load-work" type="button" class="text-button" hidden>保存した原稿とパターンを開く</button></div>
-        <p class="hint">保存した内容は、このブラウザで開けます。</p>
+        <div class="actions output-actions"><button id="save-work" type="button" class="text-button" disabled>原稿とパターンをこのブラウザに保存</button><button id="load-work" type="button" class="text-button" hidden>保存した原稿とパターンを開く</button></div>
+        <p class="hint">選んだ候補と、手直しした紹介文も保存します。</p>
         <p id="referral-actions-status" class="work-status" role="status"></p>
       </div>
     </section>
-    <footer><span>生成に使うため、入力内容は外部のAIサービスへ送信されます。</span><span>© 2026 株式会社AI顧問ワークス　BtoB-Acrossチャプター / 分身AI構築コンサルタント / 野村勇樹</span></footer>
+    <footer><span id="data-notice">生成に使うため、入力内容は外部のAIサービスへ送信されます。</span><span>© 2026 株式会社AI顧問ワークス　BtoB-Acrossチャプター / 分身AI構築コンサルタント / 野村勇樹</span></footer>
   </main>
 </body>
 </html>

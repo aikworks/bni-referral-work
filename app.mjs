@@ -1,5 +1,6 @@
 import { firstQuestion, formatResult, formatSpeech, formatWeeklyLine, hints, isPattern, stages } from "./pilot.mjs";
 import { apiOrigin } from "./config.mjs";
+import { demoAnswers, demoReply } from "./demo.mjs";
 
 const byId = (id) => document.getElementById(id);
 const messages = byId("messages");
@@ -14,13 +15,15 @@ const fallback = byId("copy-fallback");
 const serviceStatus = byId("service-status");
 const tabButtons = [...document.querySelectorAll('[role="tab"]')];
 const isLocal = ["127.0.0.1", "localhost"].includes(location.hostname);
+const isDemo = new URLSearchParams(location.search).get("demo") === "1";
 const invite = new URLSearchParams(location.hash.slice(1)).get("access");
 let conversation = [];
 let result = null;
 let available = false;
 let busy = false;
 
-function requestApi(path, body) {
+async function requestApi(path, body) {
+  if (isDemo) return { ok: true, json: async () => demoReply(path, body) };
   const headers = body ? { "Content-Type": "application/json", "X-BNI-Pilot": "1" } : {};
   if (invite && apiOrigin) headers.Authorization = `Bearer ${invite}`;
   return fetch(`${isLocal ? "" : apiOrigin}/api/${path}`, {
@@ -69,6 +72,8 @@ function render() {
   }));
   byId("chat-title").textContent = phase === 0 ? "対話を始める" : "紹介につながる相手を考える";
   byId("hint").textContent = hints[phase] ?? "";
+  byId("demo-fill").hidden = !isDemo || Boolean(result);
+  byId("demo-fill").disabled = busy;
   composer.hidden = Boolean(result);
   resultPanel.hidden = !result;
   restart.hidden = phase === 0;
@@ -128,13 +133,14 @@ const speechFields = {
   introduction: byId("speech-intro"),
   closing: byId("speech-closing"),
 };
-const workStorageKey = "bni-referral-work-v2";
+const workStorageKey = isDemo ? "bni-referral-demo-v1" : "bni-referral-work-v2";
 const speechInput = byId("speech-input");
 const weeklyLine = byId("referral-line");
 const weeklyOutput = byId("referral-output");
 const patternList = byId("pattern-list");
 const saveStatus = byId("referral-actions-status");
 let patterns = [];
+let patternsFor = null;
 let selected = -1;
 let savedWork = null;
 
@@ -162,12 +168,18 @@ function updateWeekly() {
 
 function updateWork() {
   const hasBase = hasSpeech();
+  const stale = patterns.length > 0 && patternsFor !== formatSpeech(readSpeech());
+  if (stale && selected >= 0) {
+    selected = -1;
+    weeklyLine.value = "";
+    renderPatterns();
+  }
   const speechPending = speechForm.dataset.pending === "true";
   const patternsPending = referralForm.dataset.pending === "true";
   byId("speech-note").hidden = !result;
   byId("speech-note").textContent = result ? "対話で作った「金の卵」と「金のガチョウ」のメモを使います。" : "";
   speechForm.querySelector('button[type="submit"]').disabled = !available || speechPending || !(result || speechInput.value.trim());
-  referralForm.querySelector('button[type="submit"]').disabled = !available || patternsPending || patterns.length >= 24;
+  referralForm.querySelector('button[type="submit"]').disabled = !available || patternsPending || (!stale && patterns.length >= 24);
   byId("referral-required").hidden = hasBase;
   byId("referral-work").hidden = !hasBase;
   byId("to-referral").disabled = !hasBase;
@@ -175,7 +187,9 @@ function updateWork() {
   byId("save-work").disabled = !hasBase;
   byId("load-work").hidden = !savedWork;
   byId("load-work").disabled = speechPending || patternsPending;
-  byId("pattern-output").hidden = !patterns.length;
+  byId("stale-work").hidden = !stale;
+  byId("review-patterns").disabled = patternsPending;
+  byId("pattern-output").hidden = stale || !patterns.length;
   weeklyLine.disabled = selected < 0;
   updateWeekly();
 }
@@ -197,7 +211,7 @@ function renderPatterns() {
     label.append(radio, content);
     radio.addEventListener("change", () => {
       selected = index;
-      weeklyLine.value = formatWeeklyLine(pattern);
+      weeklyLine.value = pattern.draft ?? formatWeeklyLine(pattern);
       updateWork();
     });
     return label;
@@ -242,9 +256,12 @@ speechForm.addEventListener("submit", (event) => {
 
 referralForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!hasSpeech() || patterns.length >= 24) return;
+  if (!hasSpeech() || !available || referralForm.dataset.pending === "true") return;
   const base = formatSpeech(readSpeech());
-  const existing = patterns.map(({ title, cue }) => `${title}「${cue}」`).join("、");
+  const matchesBase = patternsFor === base;
+  if (matchesBase && patterns.length >= 24) return;
+  if (!matchesBase && patterns.length && !confirm("前の紹介パターンを、新しい基本原稿のパターンに置き換えますか？")) return;
+  const existing = matchesBase ? patterns.map(({ title, cue }) => `${title}「${cue}」`).join("、") : "";
   const notes = [base.slice(0, 600), result ? formatResult(result).slice(0, 170) : "",
     existing ? `既出の場面と発言　${existing.slice(0, 190)}` : ""].filter(Boolean).join("\n\n");
   generate(referralForm, {
@@ -253,10 +270,16 @@ referralForm.addEventListener("submit", (event) => {
     notes,
   }, (data) => {
     if (base !== formatSpeech(readSpeech())) return "基本原稿が変わったため、もう一度お試しください。";
-    if (!Array.isArray(data.patterns) || !data.patterns.every(isPattern)) throw new Error("パターンを取得できませんでした。");
+    if (!Array.isArray(data.patterns) || !data.patterns.length || !data.patterns.every(isPattern)) throw new Error("パターンを取得できませんでした。");
+    if (patternsFor !== base) {
+      patterns = [];
+      patternsFor = base;
+    }
     const previousCount = patterns.length;
     const existingCues = new Set(patterns.map(({ cue }) => cue));
-    patterns.push(...data.patterns.filter(({ cue }) => !existingCues.has(cue)).slice(0, 24 - previousCount));
+    const nextPatterns = data.patterns.filter(({ cue }) => !existingCues.has(cue))
+      .slice(0, 24 - previousCount).map(({ title, person, cue }) => ({ title, person, cue }));
+    patterns.push(...nextPatterns);
     renderPatterns();
     return patterns.length > previousCount ? "使いたいパターンを選べます。" : "新しい場面を入力して、もう一度お試しください。";
   });
@@ -275,19 +298,34 @@ async function copyText(text, info, field) {
   }
 }
 
-for (const field of [...Object.values(speechFields), speechInput, weeklyLine]) field.addEventListener("input", updateWork);
+for (const field of [...Object.values(speechFields), speechInput]) field.addEventListener("input", updateWork);
+weeklyLine.addEventListener("input", () => {
+  if (selected >= 0) patterns[selected].draft = weeklyLine.value;
+  updateWeekly();
+});
+byId("demo-fill").addEventListener("click", () => {
+  answer.value = demoAnswers[(conversation.length - 1) / 2];
+  answer.focus();
+});
 byId("to-speech").addEventListener("click", () => selectTab(byId("tab-speech"), true));
 byId("back-to-speech").addEventListener("click", () => selectTab(byId("tab-speech"), true));
 byId("to-referral").addEventListener("click", () => selectTab(byId("tab-referral"), true));
 byId("copy-base").addEventListener("click", () => copyText(formatSpeech(readSpeech()), byId("speech-actions-status"), byId("speech-copy-fallback")));
 byId("copy-weekly").addEventListener("click", () => copyText(weeklyOutput.value, saveStatus, weeklyOutput));
+byId("review-patterns").addEventListener("click", () => {
+  if (!hasSpeech()) return;
+  patternsFor = formatSpeech(readSpeech());
+  updateWork();
+  patternList.querySelector("input")?.focus();
+});
 byId("save-work").addEventListener("click", () => {
   if (!hasSpeech()) return;
-  const work = { speech: readSpeech(), patterns };
+  const work = { speech: readSpeech(), patterns, patternsFor, selected };
   try {
-    localStorage.setItem(workStorageKey, JSON.stringify(work));
-    savedWork = { ...work, patterns: [...patterns] };
-    saveStatus.textContent = "基本原稿とパターンを保存しました。";
+    const encoded = JSON.stringify(work);
+    localStorage.setItem(workStorageKey, encoded);
+    savedWork = JSON.parse(encoded);
+    saveStatus.textContent = "原稿とパターンを保存しました。";
     updateWork();
   } catch {
     saveStatus.textContent = "このブラウザでは保存できませんでした。";
@@ -298,9 +336,13 @@ byId("load-work").addEventListener("click", () => {
   if ((patterns.length || Object.values(readSpeech()).some(Boolean)) &&
       !confirm("編集中の原稿とパターンを、保存済みの内容に戻しますか？")) return;
   writeSpeech(savedWork.speech);
-  patterns = [...savedWork.patterns];
-  selected = -1;
-  weeklyLine.value = "";
+  patterns = savedWork.patterns.map(({ title, person, cue, draft }) => ({
+    title, person, cue, draft: typeof draft === "string" && draft.length <= weeklyLine.maxLength ? draft : undefined,
+  }));
+  patternsFor = typeof savedWork.patternsFor === "string" ? savedWork.patternsFor : null;
+  const savedIndex = savedWork.selected;
+  selected = patternsFor === formatSpeech(readSpeech()) && Number.isInteger(savedIndex) && patterns[savedIndex] ? savedIndex : -1;
+  weeklyLine.value = selected >= 0 ? patterns[selected].draft ?? formatWeeklyLine(patterns[selected]) : "";
   renderPatterns();
   updateWork();
   saveStatus.textContent = "保存した原稿とパターンを開きました。";
@@ -335,18 +377,31 @@ byId("copy").addEventListener("click", async () => {
 });
 
 reset();
+let healthStatus;
 try {
-  if (isLocal || (apiOrigin && invite)) {
+  if (isDemo || isLocal || (apiOrigin && invite)) {
     const response = await requestApi("health");
+    healthStatus = response.status;
     available = response.ok;
   }
 } catch {
   available = false;
 }
 render();
-if (!available) {
+if (isDemo) {
   serviceStatus.hidden = false;
-  serviceStatus.textContent = apiOrigin && !isLocal && !invite
-    ? "案内された参加用リンクから開いてください。"
-    : "対話と文章作成の接続を利用できません。";
+  serviceStatus.textContent = "体験デモです。「回答例を入れる」を押し、送信してください。花屋の見本で操作を試せます。";
+  byId("data-notice").textContent = "体験デモの入力は外部に送信されません。";
+} else if (!available) {
+  serviceStatus.hidden = false;
+  byId("demo-offer").hidden = false;
+  if (apiOrigin && !isLocal && !invite) {
+    serviceStatus.textContent = "ご自身の内容で使うには、野村さんから案内された参加用リンクを開いてください。";
+  } else if (healthStatus === 401 || healthStatus === 403) {
+    serviceStatus.textContent = "参加用リンクを確認できません。野村さんに最新のリンクをご確認ください。";
+  } else if (healthStatus === 503) {
+    serviceStatus.textContent = "生成機能は準備中です。体験デモは今すぐ使えます。";
+  } else {
+    serviceStatus.textContent = "生成機能に接続できません。通信状況を確認してページを開き直してください。";
+  }
 }
