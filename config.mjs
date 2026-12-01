@@ -1,2 +1,1 @@
-// Set to the deployed HTTPS Worker origin for GitHub Pages.
-export const apiOrigin = "";
+export const apiOrigin = "https://bni-referral-work-api.asw-yuki-nomura.workers.dev";

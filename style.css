@@ -60,7 +60,7 @@ button:disabled { opacity: .58; cursor: wait; }
 .work-status:not(:empty) { margin-top: 8px; }
 .output-actions, .work-output button { margin-top: 8px; }
 #referral-reference { white-space: pre-wrap; padding: 9px; background: #f7f2e4; }
-footer { margin-top: 18px; text-align: right; }
+footer { margin-top: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; }
 #status { padding: 0 22px 14px; }
 #status:empty { display: none; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
